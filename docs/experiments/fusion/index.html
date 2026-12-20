@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#140c28">
+<title>这枪不对劲！</title>
+<link rel="preload" href="cover.webp" as="image">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="hub.css">
+</head>
+<body>
+<main id="app">
+<section id="home">
+  <div class="poster" role="img" aria-label="这枪不对劲！戴黄色头盔的机器人正在发射飞锯"></div>
+  <div class="deck">
+    <div class="funds"><div id="wallet"></div>
+      <button data-action="sound" aria-label="切换音效"></button>
+      <button data-action="help" aria-label="玩法说明" data-icon="info"></button>
+    </div>
+    <button id="chapter" data-hub="stages"></button>
+    <div class="slots">
+      <button id="first" aria-label="更换主武器"></button>
+      <button id="reverse" aria-label="对调主副武器" data-icon="swap"></button>
+      <button id="second" aria-label="更换副武器"></button>
+    </div>
+    <div id="recipe"></div>
+    <button class="primary" id="go">开始暴走 <i data-icon="go"></i></button>
+    <nav id="menu">
+      <button data-hub="library"><i data-icon="tool"></i>武器库</button>
+      <button data-hub="talent"><i data-icon="tree"></i>天赋</button>
+      <button data-hub="lab"><i data-icon="flask"></i>研发</button>
+      <button data-hub="loot"><i data-icon="chest"></i>补给</button>
+      <button id="practice"><i data-icon="target"></i>试枪场</button>
+    </nav>
+  </div>
+</section>
+<section id="play" hidden>
+  <div id="top">
+    <div class="hud">
+      <div id="health"><i data-icon="heart"></i><div><b id="hp">100</b><span id="hpMax"> / 100</span><div class="bar"><div id="life"></div></div></div></div>
+      <div class="clock" id="timer">00:00</div>
+      <div class="kills"><i data-icon="skull"></i><b id="kills">0</b></div>
+      <button class="icon-button" id="pause" data-icon="pause" aria-label="暂停"></button>
+    </div>
+    <div class="progress"><div id="progress"></div></div>
+  </div>
+  <div class="field">
+    <canvas id="arena" aria-label="战场，拖动走位，轻点对调武器"></canvas>
+    <div id="announcement" hidden></div>
+    <div id="guide"></div>
+  </div>
+  <div class="controls">
+    <div class="current">
+      <button id="loadout" aria-label="改装枪械"></button>
+      <button id="links" aria-label="调整芯片"></button>
+    </div>
+    <button id="swap"><i data-icon="swap"></i><span>主副互换</span></button>
+  </div>
+</section>
+<div id="notice" role="status" hidden></div>
+<div id="veil" hidden>
+  <section id="panel" role="dialog" aria-modal="true"></section>
+</div>
+</main>
+<script src="career.js"></script>
+<script src="rules.js"></script>
+<script src="art.js"></script>
+<script src="audio.js"></script>
+<script src="hub.js"></script>
+<script src="play.js"></script>
+</body>
+</html>
