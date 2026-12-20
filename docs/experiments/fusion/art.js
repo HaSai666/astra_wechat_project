@@ -49,7 +49,30 @@ function drawKit(c){
     poly([-22,-1,4,-1,6,7,-22,7],'#26203677')
     rect(-27,-9,6,14,'#777b95',ink,1)
     for(let i=0;i<3;i++)line(-17+i*5,-3,-19+i*5,3,ink,2.4)
-    if(id==='x'){
+    if(id==='f'){
+      rect(-12,-20,16,12,'#fb6031',ink,4);rect(-8,-22,7,4,'#8d8daa',ink,1)
+      rect(3,-8,27,14,'#635068',ink,2,3)
+      for(let i=0;i<3;i++)rect(7+i*5,-10,3,18,'#ffb63e',ink,1,1.3)
+      poly([21,-9,30,-14,30,11,21,6],col,ink,2)
+      poly([31,0,38,-14,38,-6,42,-8,41,1,36,6],'#ff682a',ink,1.3)
+      poly([32,0,36,-5,38,2,34,4],gold)
+    }else if(id==='r'){
+      rect(-12,-17,18,7,'#827f92',ink,3)
+      for(let i=0;i<2;i++){
+        const y=i*12-14
+        rect(-2,y,27,12,'#434662',ink,3,2)
+        line(2,y+3,21,y+3,'#bbb5d0',1.6)
+        rect(12,y,7,12,col,ink,1,1.6)
+        poly([24,y+1,31,y+1,39,y+6,31,y+11,24,y+11],col,ink,1.6)
+        line(28,y+3,32,y+4,white,2)
+      }
+    }else if(id==='l'){
+      rect(1,-10,16,18,'#6054ab',ink,4)
+      for(const i of [-1,1])poly([-4,-1,7,18*i,26,15*i,37,8*i,12,10*i,8,1],col,ink,2)
+      poly([4,0,21,-11,35,0,21,11],aqua,ink,2)
+      poly([8,0,21,-6,31,0,21,7],'#df59ff')
+      line(15,-1,26,-1,white,3)
+    }else if(id==='x'){
       rect(-3,-12,30,21,'#aa5fe3',ink,5,3)
       saw(14,-3,18,.1,col)
       circle(14,-3,10,ink,'#ff84ec',2)
@@ -181,7 +204,8 @@ function drawKit(c){
 const weaponArt={}
 for(const id of Object.keys(GUNS)){
   const sheet=document.createElement('canvas')
-  sheet.width=296;sheet.height=176
+  sheet.width=592;sheet.height=352
+  sheet.getContext("2d").scale(2,2)
   drawKit(sheet.getContext('2d')).gun(id,140,94,3.57,-.19)
   weaponArt[id]=sheet.toDataURL()
 }
@@ -201,7 +225,7 @@ const chiefs=Array.from({length:3},(_,variant)=>[false,true].map(flash=>{
   drawKit(ctx).monster(4,flash,variant)
   return plate
 }))
-function floorArt(w,h,k,stage){
+function floorArt(w,h,k,stage,border){
   const floor=document.createElement('canvas')
   floor.width=w*k;floor.height=h*k
   const c=floor.getContext('2d'),{circle,line,poly,rect,txt}=drawKit(c)
@@ -229,7 +253,7 @@ function floorArt(w,h,k,stage){
   }
   for(const i of [-1,0,1])rect(i*17-6,15,12,21,'#b6a6fa',null,3)
   c.restore()
-  for(let i=0;i<2;i++){
+  if(border)for(let i=0;i<2;i++){
     c.save()
     if(i){c.translate(w,h);c.rotate(Math.PI)}
     rect(0,0,w,6,'#181129')
@@ -254,19 +278,21 @@ function floorArt(w,h,k,stage){
 }
 function arenaPainter(canvas){
   const c=canvas.getContext('2d'),{rect,circle,poly,line,txt,saw,hero}=drawKit(c)
+  const field=fieldPainter(c)
   let floor
-  function resize(stage=0){
+  function resize(stage=0,practice=false){
     const k=Math.min(2.35,devicePixelRatio*canvas.clientWidth/420)
     const h=Math.round(420*canvas.clientHeight/canvas.clientWidth)
     canvas.width=420*k;canvas.height=h*k
     c.setTransform(k,0,0,k,0,0);c.lineJoin='round';c.lineCap='round'
-    floor=floorArt(420,h,k,stage)
+    floor=floorArt(420,practice?h:540,k,stage,practice)
     return h
   }
   function voidField(x,y,r,t){
     c.save();c.translate(x,y);c.rotate(t*3)
     circle(0,0,r,'#7a44ff38','#c492ff99',1.6)
     circle(0,0,r*.47,'#231049af','#c16dfc',3)
+    c.beginPath();c.ellipse(0,0,r*.84,r*.26,-.36,0,TAU);c.strokeStyle='#ffbafab5';c.lineWidth=1.5;c.stroke()
     for(let i=0;i<3;i++){
       c.rotate(TAU/3)
       c.strokeStyle=['#c285fa','#fff0fe','#9657ff'][i];c.lineWidth=2
@@ -279,7 +305,8 @@ function arenaPainter(canvas){
     const {kind,x,y,r,color}=f
     const k=age/f.life
     c.globalAlpha=1-k*k
-    if(kind==='ring'||kind==='burst'||kind==='ice'){
+    if(kind==='beam'||kind==='flame')field.effect(f,k)
+    else if(kind==='ring'||kind==='burst'||kind==='ice'){
       circle(x,y,r*(.42+.58*k),kind==='ring'?null:color+'40',color,(1-k)*4)
       if(kind==='burst'){
         const v=[]
@@ -296,7 +323,7 @@ function arenaPainter(canvas){
         }
       }
     }else if(kind==='laser'){
-      for(const [X,Y] of [[500,0],[0,1000]]){
+      for(const [X,Y] of [[1400,0],[0,1750]]){
         line(x-X,y-Y,x+X,y+Y,color,(1-k)*17)
         line(x-X,y-Y,x+X,y+Y,white,(1-k)*7)
       }
@@ -313,10 +340,13 @@ function arenaPainter(canvas){
     c.globalAlpha=1
   }
   function draw(g,joy){
-    const {player:p,t,w,h}=g
+    const {player:p,t,view:v}=g
+    const {w,h}=v
     c.save()
     if(g.shake>0)c.translate((Math.random()-.5)*g.shake,(Math.random()-.5)*g.shake)
-    c.drawImage(floor,0,0,w,h)
+    c.translate(-v.x,-v.y)
+    field.terrain(g,floor)
+    for(const f of g.fields)field.pool(f,t)
     for(const f of g.fx)if(f.kind==='splat'){
       c.globalAlpha=.5*f.ttl/f.life;circle(f.x,f.y,f.r,f.color,null,0,f.r*.62)
       circle(f.x+f.r,f.y-6,3,f.color);c.globalAlpha=1
@@ -334,12 +364,7 @@ function arenaPainter(canvas){
       for(let x=45;x<220;x+=40)poly([x,-6,x+7,0,x,6],null,'#fff3d3',2)
       c.restore()
     }
-    for(const d of g.drops){
-      const y=d.y+Math.sin(5*t)*3
-      circle(d.x,y,15,'#78ff8840')
-      rect(d.x-9,y-9,18,18,'#89fe6f',ink,5)
-      line(d.x-5,y,d.x+5,y,ink,3);line(d.x,y-5,d.x,y+5,ink,3)
-    }
+    for(const d of g.drops)if(Math.abs(d.x-v.x-210)<255&&Math.abs(d.y-v.y-h/2)<h/2+66)field.loot(d,t)
     for(const e of g.enemies){
       const r=e.r*1.67,bob=2*Math.sin(t*7+e.phase)
       circle(e.x,e.y+e.r*.77,e.r,'#09091d80',null,0,e.r*.45)
@@ -360,9 +385,12 @@ function arenaPainter(canvas){
         }
         continue
       }
-      const color={blade:aqua,saw:'#fff165',shot:'#ffbe38',zap:aqua,seed:'#d28bff',spore:'#a4ff68',bug:'#8afc91'}[kind]
+      if(kind==='rocket'){field.rocket(b);continue}
+      const color={ember:'#ff7835',blade:aqua,saw:'#fff165',shot:'#ffbe38',zap:aqua,seed:'#d28bff',spore:'#a4ff68',bug:'#8afc91'}[kind]
       line(x,y,x-b.vx*.063,y-b.vy*.063,color+'77',r*1.25)
       if(b.hits){
+        c.beginPath();c.arc(x,y,r+2,b.age*15,b.age*15+4.2)
+        c.strokeStyle=color;c.lineWidth=1.5;c.stroke()
         if(kind==='saw')circle(x,y,r+4,'#ffee4440',gold,2)
         saw(x,y,r,b.age*13,color)
       }else{
@@ -387,11 +415,19 @@ function arenaPainter(canvas){
       circle(f.x,f.y,f.r+5,'#ff355755')
       circle(f.x,f.y,f.r,'#ff235b',white,1.8)
     }
+    if(g.guard>0){
+      circle(p.x,p.y,32,'#46efff29','#8bfcff',2.5)
+      circle(p.x,p.y,36+Math.sin(t*7),null,'#66e9ff66',1.5)
+    }
+    if(g.haste>0)circle(p.x,p.y,27,'#ff9d1833',gold,2)
     if(p.iframes>0)circle(p.x,p.y,24,'#64eaff44',aqua,2)
     circle(p.x,p.y,22,null,'#fff457a6',1.4)
     hero(p.x,p.y,p.a,t,p.run,g.gunFlash,g.combo[0])
+    c.restore()
+    c.save()
+    field.radar(g)
     if(g.hit>0)rect(0,0,w,h,'#ff2f6318','#ff526790',0,19)
-    if(g.chainTime>0&&g.chain>=6){
+    if(!g.tutorial&&g.chainTime>0&&g.chain>=6&&!(p.x-v.x<111&&p.y-v.y<138)){
       txt(g.chain+' 连击',w-56,33,Math.min(23,15+g.chain*.24),gold)
     }
     if(joy){

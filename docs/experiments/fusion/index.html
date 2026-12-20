@@ -8,6 +8,7 @@
 <link rel="preload" href="cover.webp" as="image">
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="hub.css">
+<link rel="stylesheet" href="polish.css">
 </head>
 <body>
 <main id="app">
@@ -15,6 +16,7 @@
   <div class="poster" role="img" aria-label="这枪不对劲！戴黄色头盔的机器人正在发射飞锯"></div>
   <div class="deck">
     <div class="funds"><div id="wallet"></div>
+      <button id="training" data-action="training"><i data-icon="book"></i>新手训练</button>
       <button data-action="sound" aria-label="切换音效"></button>
       <button data-action="help" aria-label="玩法说明" data-icon="info"></button>
     </div>
@@ -48,8 +50,10 @@
   <div class="field">
     <canvas id="arena" aria-label="战场，拖动走位，轻点对调武器"></canvas>
     <div id="announcement" hidden></div>
+    <div id="coach" hidden></div>
     <div id="guide"></div>
   </div>
+  <div id="comboLabel"></div>
   <div class="controls">
     <div class="current">
       <button id="loadout" aria-label="改装枪械"></button>
@@ -65,9 +69,11 @@
 </main>
 <script src="career.js"></script>
 <script src="rules.js"></script>
+<script src="field.js"></script>
 <script src="art.js"></script>
 <script src="audio.js"></script>
 <script src="hub.js"></script>
+<script src="training.js"></script>
 <script src="play.js"></script>
 </body>
 </html>

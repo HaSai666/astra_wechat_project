@@ -21,7 +21,7 @@ function run(combo,mode="move",token=seed,settings={}){
     }
     if(g.status!=='play')break
     const e=g.nearest(g.player),a=e?Math.atan2(g.player.y-e.y,g.player.x-e.x):0
-    const cx=g.player.x-210,cy=g.player.y-322
+    const cx=g.player.x-g.w/2,cy=g.player.y-g.h/2
     if(mode==='idle')g.step(1/60)
     else if(mode==='circle')g.step(1/60,Math.sin(frame/60*1.15),Math.cos(frame/60*1.15))
     else g.step(1/60,Math.cos(a)-.004*cx,Math.sin(a)-.004*cy)

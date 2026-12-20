@@ -1,6 +1,9 @@
 // A gun supplies either the firing pattern or its payload. Keys are ordered.
 const Meta=typeof module!=='undefined'?require('./career.js'):Career
 const GUNS = {
+  f: ['熔火喷枪','#ff8350','持续喷出扇形火焰，定期在火舌处释放副武器'],
+  r: ['蜂群导弹','#ff6f99','分散锁定敌人，命中爆炸并引爆副弹'],
+  l: ['棱镜光枪','#e49aff','贯穿敌人的激光能折射，在命中处释放副弹'],
   x: ['奇点切割者','#ff8bd6',Meta.projects.x.detail],
   z: ['机械瘟疫','#fad15b',Meta.projects.z.detail],
   s: ['霰弹枪','#ffb437','一次打出七发，近身时多发能命中同一目标'],
@@ -36,10 +39,10 @@ const coreType=k=>k==='x'?'b':k==='z'?'e':k
 const ammoType=k=>k==='x'?'b':k==='z'?'p':k
 for(const a of Meta.ids)for(const b of Meta.ids){
   if(a===b||COMBOS[a+b])continue
-  const title=({x:'奇点',z:'虫电',b:'锯轮',e:'雷暴',g:'深渊',s:'散射',p:'母巢'})[a]+
-    ({x:'裂隙',z:'虫潮',b:'飞刃',e:'雷网',g:'涡流',s:'霰雨',p:'孵化'})[b]
-  const mode={s:'扇形散射',b:'巨锯弹墙',g:'黑洞聚怪',e:'多段电击',p:'虫兵射击',x:'引力锯片越切越大',z:'电流在怪群中传播寄生'}
-  const payload={s:'向外喷射霰弹',b:'释放小飞锯',g:'触发引力场',e:'追加连锁雷击',p:'寄生并孵化虫兵',x:'命中时周期性生成引力井',z:'孵化放电虫兵'}
+  const title=({f:'烈焰',r:'蜂群',l:'棱镜',x:'奇点',z:'虫电',b:'锯轮',e:'雷暴',g:'深渊',s:'散射',p:'母巢'})[a]+
+    ({f:'燃烧',r:'追猎',l:'光束',x:'裂隙',z:'虫潮',b:'飞刃',e:'雷网',g:'涡流',s:'霰雨',p:'孵化'})[b]
+  const mode={f:'近距离扇形喷火',r:'追踪导弹炸开',l:'光束穿透再折射',s:'扇形散射',b:'巨锯弹墙',g:'黑洞聚怪',e:'多段电击',p:'虫兵射击',x:'引力锯片越切越大',z:'电流在怪群中传播寄生'}
+  const payload={f:'在落点点燃火池',r:'追加自动寻敌的导弹',l:'射出贯穿光束',s:'向外喷射霰弹',b:'释放小飞锯',g:'触发引力场',e:'追加连锁雷击',p:'寄生并孵化虫兵',x:'命中时周期性生成引力井',z:'孵化放电虫兵'}
   COMBOS[a+b]=[title,mode[a]+'，'+payload[b]]
 }
 const MODS = {
@@ -88,26 +91,109 @@ class Arena {
     this.maxHp=this.talents[2]?120:100
     this.savedOnce=false;this.riftCd=0
     this.refreshGun(combo)
+    this.tutorial=!!settings.tutorial;this.lesson=0
     this.practice=practice;this.pulses=0;this.linkHits={}
-    this.w=420; this.h=height; this.seed=seed; this.combo=combo; this.startCombo=combo
+    this.initField(height); this.seed=seed; this.combo=combo; this.startCombo=combo
     this.rand=pickRng(seed); this.play=play
     this.t=0; this.kills=0; this.swaps=0; this.fire=0; this.volleys=0; this.lock=0
     this.gunFlash=0; this.shake=0; this.hit=0; this.freeze=0; this.chain=0; this.chainTime=0; this.best=0
-    this.player={x:210,y:height*.57,hp:this.maxHp,iframes:0,a:-Math.PI/2,run:0}
-    this.enemies=[]; this.shots=[]; this.foes=[]; this.pets=[]; this.fx=[]; this.drops=[]
+    this.player={x:this.w/2,y:this.h*(practice?.57:.5),hp:this.maxHp,iframes:0,a:-Math.PI/2,run:0}
+    this.fields=[];this.enemies=[]; this.shots=[]; this.foes=[]; this.pets=[]; this.fx=[]; this.drops=[]
     this.mods=new Set(); this.round=0; this.status='play'; this.boss=null; this.next=1
     this.orbitTick=0; this.nuke=0; this.frost=0; this.thunder=0; this.damage=0; this.toast=null
-    this.chips=practice?['arc','boom']:[];this.nodes=[];this.lit=[0,0,0];this.linkCd=0;this.weaponHit=false
+    this.chips=practice&&!this.tutorial?['arc','boom']:[];this.nodes=[];this.lit=[0,0,0];this.linkCd=0;this.weaponHit=false
     this.offers=[]; this.redeals=this.talents[1]?2:1;this.rerolls=0; this.orbit=0
+    this.follow();this.placeCaches()
     // Stagger the opening crowd so the first shot already has a target.
     for(let j=0;j<11;j++){
       const a=j*TAU/11-Math.PI/2
-      this.spawn(0,210+Math.cos(a)*(155+this.rand()*42),this.player.y+Math.sin(a)*(145+this.rand()*52))
+      this.spawn(0,this.player.x+Math.cos(a)*(155+this.rand()*42),this.player.y+Math.sin(a)*(145+this.rand()*52))
     }
   }
-  resize(h) {
-    for(const e of [this.player,...this.shots,...this.foes,...this.mines,...this.drops,...this.pets,...this.enemies]) e.y*=h/this.h
-    this.h=h
+  // The camera has its own viewport. World positions never change on phone rotation.
+  initField(height){
+    this.view={x:0,y:0,w:420,h:height}
+    this.w=this.practice?420:1260
+    this.h=this.practice?height:1620
+    this.found={gold:0,metal:0};this.haste=0;this.guard=0;this.picked=0
+    this.collectText='';this.collectUntil=0
+  }
+  follow(){
+    const v=this.view
+    v.x=clamp(this.player.x-v.w/2,0,this.w-v.w)
+    v.y=clamp(this.player.y-v.h/2,0,Math.max(0,this.h-v.h))
+  }
+  resize(h){
+    if(this.practice){
+      for(const e of [this.player,...this.shots,...this.foes,...this.mines,...this.fields,...this.drops,...this.pets,...this.enemies])e.y*=h/this.h
+      this.h=h
+    }
+    this.view.h=h
+    this.follow()
+  }
+  placeCaches(){
+    if(this.practice)return
+    const spots=[[770,720],[180,200],[645,258],[1110,195],[198,790],[1070,1010],[180,1410],[690,1360],[1080,1470]]
+    for(const [x,y] of spots)this.drop(x,y,'chest',Infinity)
+  }
+  drop(x,y,type,life=17){
+    if(this.drops.length>47)return
+    this.drops.push({x:clamp(x,22,this.w-22),y:clamp(y,22,this.h-22),type,life})
+  }
+  pickUp(d){
+    const p=this.player
+    let label
+    if(d.type==='heal'){
+      this.heal(this.talents[2]>=2?28:18);this.play('heal')
+    }else if(d.type==='guard'){
+      this.guard=6;label='护盾 6 秒'
+    }else if(d.type==='haste'){
+      this.haste=8;label='急速 8 秒'
+    }else if(d.type==='magnet'){
+      for(const other of this.drops)if(other.type!=='chest')other.attract=true
+      this.ring(p,248,'#b993ff');label='全场吸附'
+    }else if(d.type==='chest'){
+      this.found.gold+=30;this.found.metal+=6
+      label='金币 +30   合金 +6'
+      this.ring(p,116,'#ffe862');this.burst(p,'#ffee62',16);this.play('pick')
+    }else{
+      const coin=d.type==='gold'
+      this.found[coin?'gold':'metal']+=coin?8:3
+      label=coin?'金币 +8':'合金 +3'
+    }
+    if(label){
+      this.collectText=label;this.collectUntil=this.t+1.38
+      this.fxAdd('text',p.x,p.y-30,.83,16,'#fff17e',{text:label})
+      if(d.type!=='chest')this.play('loot')
+    }
+    this.picked++;d.life=0
+  }
+  updateDrops(dt){
+    this.haste=Math.max(0,this.haste-dt);this.guard=Math.max(0,this.guard-dt)
+    for(const d of this.drops){
+      d.life-=dt
+      if(d.life<=0||d.type==='heal'&&this.player.hp>=this.maxHp)continue
+      const r=dist(d,this.player)
+      if(r<(d.type==='chest'?38:24))this.pickUp(d)
+      else if(d.type!=='chest'&&(r<80||d.attract)){
+        const k=Math.min(1,dt*(d.attract?10:6))
+        d.x+=(this.player.x-d.x)*k;d.y+=(this.player.y-d.y)*k
+        if(d.attract)d.life=Math.max(1,d.life)
+      }
+    }
+    this.drops=this.drops.filter(d=>d.life>0)
+  }
+  flank(side){
+    const v=this.view,p=this.player
+    const u=this.rand()-.5
+    // Choose any available side beyond the viewport, including at world corners.
+    for(let j=0;j<4;j++){
+      const s=(side+j)%4
+      const x=s<2?(s?v.x+v.w+18:v.x-18):clamp(p.x+u*398,15,this.w-15)
+      const y=s>=2?(s===2?v.y-18:v.y+v.h+18):clamp(p.y+u*490,15,this.h-15)
+      if(x>0&&x<this.w&&y>0&&y<this.h)return {x,y}
+    }
+    return {x:this.w-p.x,y:this.h-p.y}
   }
   get scale(){return this.mods.has('heavy')?1.5:1}
   refreshGun(combo){
@@ -182,7 +268,7 @@ class Arena {
     if(e.hp<=0)return
     if(this.weaponHit&&this.chips.length&&this.linkCd<=0){
       this.nodes.push({x:e.x,y:e.y,chain:this.chips.slice(),index:0,wait:0})
-      this.pulses++;this.linkCd=this.talents[1]>=3?.765:1.02
+      this.pulses++;this.linkCd=this.tutorial?1.8:this.talents[1]>=3?.765:1.02
     }
     if(this.weaponHit&&this.combo[1]==='x'&&this.riftCd<=0){
       this.well(e.x,e.y,54,.88,8);this.riftCd=.67
@@ -201,7 +287,13 @@ class Arena {
       this.burst(e,e.infected?'#93f56d':'#e279ff',8); this.play('pop')
       this.fxAdd('splat',e.x,e.y,2.5,e.r*1.24,'#9440bb')
       if(e.infected)this.summon(e,e.infected)
-      if(!this.practice&&this.kills%34===0 && this.drops.length<3)this.drops.push({x:e.x,y:e.y,life:11})
+      if(!this.practice){
+        if(this.kills%31===0)this.drop(e.x,e.y,'heal')
+        if(this.kills%11===0){
+          const table=['magnet','gold','metal','haste','gold','guard','metal','gold']
+          this.drop(e.x,e.y,table[(this.kills/11)%table.length])
+        }
+      }
       if(this.mods.has('harvest')&&this.kills%10===0)this.heal(4)
       if(this.mods.has('well')&&this.kills%6===0)this.well(e.x,e.y,46,1.2,6)
       if(this.mods.has('nova')&&this.kills%4===0)this.blast(e,64,37,'#ff9565')
@@ -214,7 +306,7 @@ class Arena {
   hurt(hp){
     const p=this.player
     if(p.iframes>0||this.status!=='play')return
-    if(this.practice)return
+    if(this.practice||this.guard>0)return
     p.hp=Math.max(0,p.hp-hp);p.iframes=.84;this.hit=.24;this.shake=6;this.play('hurt')
     this.burst(p,'#ff5769',10);this.ring(p,54,'#ff5566')
     for(const e of this.enemies)if(e.type!==4&&dist(e,p)<56){
@@ -256,6 +348,7 @@ class Arena {
       seen.add(e)
       this.fxAdd('arc',p.x,p.y,.21,3,'#60f5ff',{x2:e.x,y2:e.y})
       this.hitMob(e,hp,angle(p,e),12,sub==='p'?'minion':'')
+      if('frl'.includes(sub)&&sub)this.payload(sub,e,angle(p,e),.72)
       if(sub==='s')this.pellets(e,7,10)
       if(sub==='b')this.bolt(e.x,e.y,this.t*6+i*2,264,10,22,1.14,'blade')
       if(sub==='g')this.well(e.x,e.y,42,.85,7)
@@ -265,14 +358,117 @@ class Arena {
   pellets(p,n,hp){
     for(let i=0;i<n;i++)this.bolt(p.x,p.y,i*TAU/n+this.t*3,274,3.6,hp,.58,'shot')
   }
+  // Special payloads can be fired from a gun, a moving saw, a pet or a chain hit.
+  payload(k,p,a,strength=1){
+    const hp=n=>n*strength
+    if(k==='s')this.pellets(p,8,hp(12))
+    if(k==='b')this.bolt(p.x,p.y,a,250,11,hp(17),1.15,'blade')
+    if(k==='g')this.well(p.x,p.y,48,.94,hp(7))
+    if(k==='e')this.shock(p,this.nearest(p,173),4,hp(17),103)
+    if(k==='p')this.bolt(p.x,p.y,a,260,6,hp(20),1.4,'spore',{infect:'minion',home:true})
+    if(k==='f')this.pool(p.x,p.y,54,1.3,hp(10))
+    if(k==='r')this.missile(p,a,hp(37),false)
+    if(k==='l')this.ray(p,a,260,hp(22),6)
+  }
+  pool(x,y,r,time,hp){
+    if(this.fields.length>=32)this.fields.shift()
+    this.fields.push({x,y,r:r*this.scale,ttl:time,hp,cd:0})
+  }
+  flame(p,a){
+    const half=this.branch===0?.97:this.branch===1?.32:.58
+    const range=(this.stars>=2?240:192)*this.scale
+    const blue=this.branch===1
+    this.fxAdd('flame',p.x,p.y,.24,range,blue?'#5beeff':'#ff7736',{a,half})
+    let last=null
+    for(const e of this.enemies){
+      if(e.hp<=0||dist(p,e)>range+e.r)continue
+      if(Math.cos(angle(p,e)-a)<Math.cos(half)&&dist(e,p)>32)continue
+      this.hitMob(e,blue?42:29,a,12)
+      if(!last||dist(e,p)<dist(last,p))last=e
+    }
+    if(this.stars&&this.volleys%4===1){
+      this.pool(p.x+Math.cos(a)*range*.66,p.y+Math.sin(a)*range*.66,48,1.35,9)
+    }
+    if((this.volleys-1)%(this.stars>=4?2:3)===0){
+      this.payload(ammoType(this.combo[1]),last||p,a)
+    }
+  }
+  missile(p,a,hp,main,target){
+    this.bolt(p.x,p.y,a,235,7,hp,1.65,'rocket',{target:target||this.nearest(p),thrust:a,
+      stage:main?this.stars:0,napalm:main&&this.branch===2,
+      warhead:main?ammoType(this.combo[1]):''})
+  }
+  rocketMove(b,dt){
+    if(!b.target||b.target.hp<=0)b.target=this.nearest(b)
+    if(b.age>.12&&b.target){
+      const d=angle(b,b.target)-b.thrust
+      b.thrust+=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-dt*13,dt*13)
+    }
+    const v=Math.min(465,180+b.age*580)
+    b.vx=Math.cos(b.thrust)*v;b.vy=Math.sin(b.thrust)*v
+  }
+  explodeRocket(b){
+    this.blast(b,(b.stage>=4?72:55)*this.scale,b.hp,'#ff7046')
+    if(b.warhead)this.payload(b.warhead,b,b.thrust)
+    if(b.stage>=2)this.pellets(b,5,10)
+    if(b.napalm)this.pool(b.x,b.y,58,1.4,12)
+    this.play('impact')
+    this.shake=Math.max(this.shake,2)
+  }
+  ray(p,a,len,hp,width){
+    const dx=Math.cos(a),dy=Math.sin(a)
+    const arm=width*this.scale
+    this.fxAdd('beam',p.x,p.y,.25,arm,'#ef73ff',{x2:p.x+dx*len,y2:p.y+dy*len})
+    let first=null,nearest=Infinity
+    for(const e of this.enemies){
+      if(e.hp<=0)continue
+      const u=e.x-p.x,v=e.y-p.y,d=dx*u+dy*v
+      if(d<0||d>len+e.r||Math.abs(dy*u-dx*v)>arm+e.r)continue
+      if(d<nearest){first=e;nearest=d}
+      this.hitMob(e,hp,a,8)
+    }
+    return first
+  }
+  laser(p,a){
+    const width=this.stars>=2?12:6
+    let spot=this.ray(p,a,535,this.stars>=4?85:60,width)
+    const seen=new Set([spot])
+    for(let j=0;spot&&j<=Number(this.stars>0)+(this.branch===1?2:0);j++){
+      this.payload(ammoType(this.combo[1]),spot,a,.88)
+      const next=this.nearest(spot,210,seen)
+      if(!next)break
+      a=angle(spot,next)
+      this.ray(spot,a,dist(spot,next),29,width*.65)
+      seen.add(next);spot=next
+    }
+  }
   volley(a){
     const main=this.pattern,sub=ammoType(this.combo[1]),p=this.player,stars=this.stars,arm=this.branch
     const x=p.x+Math.cos(a)*15,y=p.y+Math.sin(a)*15
     const target=this.nearest(p,Infinity,null,a)
-    if(main==='s'){
+    if(main==='f'){
+      this.flame({x,y},a)
+      if(arm===2)this.flame(p,a+Math.PI)
+    }else if(main==='r'){
+      const n=3+Number(stars>0)+(arm===1?2:0),seen=new Set()
+      for(let j=0;j<n;j++){
+        const mob=arm===0?target:this.nearest(p,580,seen)||target
+        if(mob)seen.add(mob)
+        this.missile({x,y},a+(j-(n-1)*.5)*.68,53,true,mob)
+      }
+    }else if(main==='l'){
+      this.laser(p,a)
+      if(arm===0)this.laser(p,a+Math.PI)
+    }else if(main==='s'){
       const spread=3+(stars>=1?1:0)+(arm===1?1:0)
       for(let i=-spread;i<=spread;i++){
         const d=a+i*(arm===0?.102:.193)
+        if(this.tutorial&&this.lesson===0){
+          this.bolt(x,y,d,350,4,22,.86,'shot');continue
+        }
+        if(sub==='f')this.bolt(x,y,d,360,5,18,.52,'ember')
+        if(sub==='r')this.missile({x,y},d,26,false,this.nearest(p,480,null,d))
+        if(sub==='l')this.ray({x,y},d,328,28,4)
         if(sub==='b')this.bolt(x,y,d,350,9,22,1.02,'blade')
         if(sub==='g')this.bolt(x,y,d,370,6,15,.39,'seed')
         if(sub==='e')this.bolt(x,y,d,520,5,22,.84,'zap')
@@ -291,7 +487,7 @@ class Arena {
       const cy=clamp(p.y+Math.sin(a)*reach,22,this.h-22)
       this.fxAdd('arc',x,y,.19,4,'#cc95ff',{x2:cx,y2:cy})
       this.well(cx,cy,stars?113:98,arm===0?2.94:1.94,sub==='p'?15:13,sub)
-      if(stars>=5)this.well(420-cx,this.h-cy,68,1.65,9,'mini')
+      if(stars>=5)this.well(clamp(2*p.x-cx,20,this.w-20),clamp(2*p.y-cy,20,this.h-20),68,1.65,9,'mini')
     }else if(main==='e'){
       if(target){
         this.shock(p,target,6+(stars?2:0)+(arm===1?4:0),sub==='p'?39:26,stars>=4?210:150,sub)
@@ -304,15 +500,22 @@ class Arena {
     }
   }
   shoot(dt){
-    const p=this.player, e=this.nearest(p)
+    const p=this.player, e=this.nearest(p,Math.max(390,this.view.h*.66))
     if(!e)return
     const a=angle(p,e); p.a=a
     this.fire-=dt
     if(this.fire>0)return
     this.volleys++
     const m=this.pattern
-    this.fire={s:.63,b:.96,g:1.03,e:.73,p:.36}[m]*(this.mods.has('rapid')?.5:1)*(this.talents[0]>=2?.92:1)
+    this.fire={f:.16,r:.87,l:.58,s:.63,b:.96,g:1.03,e:.73,p:.36}[m]*(this.mods.has('rapid')?.5:1)*(this.talents[0]>=2?.92:1)*(this.haste>0?.62:1)
     this.volley(a)
+    if(this.stars>=5){
+      if(m==='r'&&this.volleys%3===0){
+        for(let i=-1;i<=1;i++)this.missile({x:e.x+i*56,y:Math.max(0,e.y-170)},Math.PI/2,60,true,e)
+      }
+      if(m==='l'&&this.volleys%4===0)for(let i=0;i<8;i++)this.ray(p,a+i*TAU/8,365,45,6)
+      if(m==='f'&&this.volleys%4===0)this.blast(p,155,36,'#ff642e')
+    }
     if(m==='s'&&this.stars>=2)this.pellets(p,8,12)
     if(m==='s'&&this.branch===2)this.volley(a+Math.PI)
     if(this.stars>=5&&this.volleys%3===0){
@@ -355,13 +558,14 @@ class Arena {
     for(const {x,y,chain,index} of ready){
       const key=chain[index], color=CHIPS[key][3], source={x,y}
       const hits=[], power=[1,.8,.65][index]
-      this.lit[index]=.26
+      if(this.tutorial&&this.lit[index]<=0)this.fxAdd('text',x,y-20,.68,15,color,{text:(index+1)+' '+CHIPS[key][0]})
+      this.lit[index]=this.tutorial?.38:.24
       const strike=(e,dmg)=>{
         this.linkHits[key]=(this.linkHits[key]||0)+1
         this.hitMob(e,dmg*power*(this.talents[1]>=2?1.25:1))
         if(hits.length<3)hits.push({x:e.x,y:e.y})
       }
-      let wait=.12
+      let wait=this.tutorial?.37:.2
       if(key==='arc'){
         let from=source
         const seen=new Set()
@@ -402,6 +606,10 @@ class Arena {
     b.pulse-=dt
     if(b.pulse<=0){
       b.pulse=b.rank>=4?.26:.4
+      if(['f','r','l'].includes(b.payload)){
+        const target=this.nearest(b)
+        this.payload(b.payload,b,target?angle(b,target):this.t*4)
+      }
       if(b.payload==='s')this.pellets(b,13,15)
       if(b.payload==='e')this.shock(b,this.nearest(b,165),6,19,132)
     }
@@ -433,6 +641,10 @@ class Arena {
     if(b.payload==='g')this.gravity(b,dt,b.r*3.7)
     if(b.payload&&b.cd<=0){
       b.cd=.39
+      if(['f','r','l'].includes(b.payload)){
+        const target=this.nearest(b)
+        this.payload(b.payload,b,target?angle(b,target):this.t*4)
+      }
       if(b.payload==='s')this.pellets(b,12,19)
       if(b.payload==='b')for(let j=0;j<3;j++)this.bolt(b.x,b.y,this.t+j*2.09,226,9,19,.85,'blade')
       if(b.payload==='g'&&b.stars>=4)this.ring(b,b.r*3.3,'#d293ff')
@@ -453,11 +665,19 @@ class Arena {
     }
   }
   projectiles(dt){
+    for(const f of this.fields){
+      f.ttl-=dt;f.cd-=dt
+      if(f.cd>0)continue
+      f.cd=.26
+      for(const e of this.enemies)if(e.hp>0&&dist(e,f)<f.r+e.r)this.hitMob(e,f.hp)
+    }
+    this.fields=this.fields.filter(f=>f.ttl>0)
     const count=this.shots.length
     for(let i=0;i<count;i++){
       const b=this.shots[i]
       b.age+=dt;b.ttl-=dt;b.cd-=dt
       if(b.kind==='well'){this.weaponHit=b.payload!=='chip';this.updateWell(b,dt);this.weaponHit=true;continue}
+      if(b.kind==='rocket')this.rocketMove(b,dt)
       if(b.home&&b.age>.07){
         const e=this.nearest(b,256)
         if(e){
@@ -470,10 +690,13 @@ class Arena {
       if(b.x<0||b.x>this.w||b.y<0||b.y>this.h)b.ttl=0
       for(const e of this.enemies){
         if(e.hp<=0||Math.abs(e.x-b.x)>e.r+b.r||dist(e,b)>e.r+b.r)continue
+        if(b.kind==='rocket'){b.ttl=0;break}
         if(b.kind==='zap')this.shock(b,e,3,b.hp,87)
         else this.hitMob(e,b.hp,angle(b,e),23,b.infect||'')
         this.burst(b,b.infect?'#aaff76':'#ffdf75',2); b.ttl=0;break
       }
+      if(b.ttl<=0&&b.kind==='rocket')this.explodeRocket(b)
+      if(b.ttl<=0&&b.kind==='ember')this.pool(b.x,b.y,39,.92,8)
       if(b.ttl<=0&&b.kind==='seed')this.well(b.x,b.y,41,.82,10,'mini')
     }
     this.shots=this.shots.filter(b=>b.ttl>0)
@@ -491,7 +714,10 @@ class Arena {
       if(f.charged&&f.kind!=='e')this.shock(f,enemy,2,9,94)
       const dir=angle(f,enemy); f.a=dir
       if(f.kind==='p')this.bolt(f.x,f.y,dir,300,5,13,1,'spore',{infect:'minion',home:true})
-      else if(f.kind==='b')this.bolt(f.x,f.y,dir,268,9,15,.85,'blade')
+      else if(['f','r','l'].includes(f.kind)){
+        if(f.kind==='f')this.bolt(f.x,f.y,dir,358,5,12,.75,'ember')
+        else this.payload(f.kind,f,dir,.75)
+      }else if(f.kind==='b')this.bolt(f.x,f.y,dir,268,9,15,.85,'blade')
       else if(f.kind==='g')this.bolt(f.x,f.y,dir,340,5,15,.6,'seed')
       else if(f.kind==='e')this.shock(f,enemy,3,15,100)
       else if(f.kind==='s'){
@@ -563,8 +789,8 @@ class Arena {
   waves(){
     if(this.practice){
       if(this.t<this.next||this.enemies.length>42)return
-      const count=this.enemies.length<9?9:6
-      this.next=this.t+.94
+      const count=this.tutorial?7:this.enemies.length<9?9:6
+      this.next=this.t+(this.tutorial?1.15:.94)
       const dir=this.rand()*TAU
       for(let j=0;j<count;j++){
         const a=dir+(j-count/2)*.16
@@ -573,7 +799,9 @@ class Arena {
       return
     }
     if(!this.boss&&this.t>=this.bossAt){
-      this.boss=this.spawn(4,210,this.player.y<this.h*.33?this.h-58:58);this.ring(this.boss,160,'#ff5566')
+      const p=this.player, offset=Math.min(250,this.view.h*.37)
+      const y=p.y>offset+72?p.y-offset:p.y+offset
+      this.boss=this.spawn(4,clamp(p.x,66,this.w-66),y);this.ring(this.boss,160,'#ff5566')
       this.message(Meta.stages[this.chamber].boss+'来袭！',Meta.stages[this.chamber].color,1.35);this.play('boss');this.shake=6;this.next=this.t+4
     }
     if(this.t<this.next||this.enemies.length>70)return
@@ -584,11 +812,7 @@ class Arena {
       const k=this.rand(),side=wave%2?edge:Math.floor(this.rand()*4)
       const cold=this.chamber===1
       const type=this.t>(cold?15:40)&&k<(cold?.22:.11)?3:this.t>21&&k<(this.chamber===2?.34:.26)?2:this.t>9&&k<.52?1:0
-      let x=16+this.rand()*(this.w-32),y=16+this.rand()*(this.h-32)
-      if(side<2)x=side?this.w+10:-10
-      else y=side===2?-10:this.h+10
-      // No enemy materialises on top of the player hugging a wall.
-      if(dist(this.player,{x,y})<112){x=this.w-x;y=this.h-y}
+      const {x,y}=this.flank(side)
       this.spawn(type,x,y)
     }
   }
@@ -603,6 +827,10 @@ class Arena {
       if(e.hp<=0||this.freeze>0||e.chill>this.t)continue
       const dir=angle(e,p),d=dist(e,p)
       e.cd-=dt
+      if(e.type!==4&&d>Math.max(680,this.view.h*.98)){
+        Object.assign(e,this.flank(Math.floor(this.rand()*4)),{charge:0,dash:0,dx:0,dy:0})
+        continue
+      }
       let v=e.speed,a=dir
       if(e.type===3){
         if(d<193)v=0
@@ -634,9 +862,10 @@ class Arena {
           e.charge=boss?.95:.66;e.dir=dir;e.cd=boss?(e.hp<e.max*.5?2.5:3.65):3
         }
       }
+      if(e.type===4&&d>265&&e.dash<=0&&e.charge<=0)v=Math.min(225,90+(d-265)*.6)
       e.x+=(Math.cos(a)*v+e.dx)*dt;e.y+=(Math.sin(a)*v+e.dy)*dt
       e.dx*=Math.exp(-dt*8);e.dy*=Math.exp(-dt*8)
-      if(e.type===4||e.dash>0){
+      if(!this.practice||e.type===4||e.dash>0){
         e.x=clamp(e.x,e.r,this.w-e.r);e.y=clamp(e.y,e.r,this.h-e.r)
       }
       for(let j=0;j<i;j++){
@@ -663,7 +892,7 @@ class Arena {
       f.x+=f.vx*dt;f.y+=f.vy*dt
       if(dist(f,p)<f.r+10){this.hurt(11);f.dead=true}
     }
-    this.foes=this.foes.filter(f=>!f.dead&&f.x>-8&&f.y>-8&&f.x<this.w+8&&f.y<this.h+8)
+    this.foes=this.foes.filter(f=>!f.dead&&dist(f,p)<680&&f.x>-8&&f.y>-8&&f.x<this.w+8&&f.y<this.h+8)
     this.enemies=this.enemies.filter(e=>e.hp>0)
   }
   effects(dt){
@@ -680,14 +909,8 @@ class Arena {
     const v=Math.min(1,Math.hypot(mx,my))
     p.iframes-=dt;p.run+=v*dt*16
     const k=179*dt/Math.max(1,Math.hypot(mx,my))
-    p.x=clamp(p.x+k*mx,17,this.w-17);p.y=clamp(p.y+k*my,18,this.h-16)
-    for(const d of this.drops){
-      d.life-=dt
-      const r=dist(d,p)
-      if(r<22&&p.hp<this.maxHp){this.heal(this.talents[2]>=2?28:18);this.play('heal');d.life=0}
-      else if(r<78&&p.hp<this.maxHp){d.x+=(p.x-d.x)*dt*6;d.y+=(p.y-d.y)*dt*6}
-    }
-    this.drops=this.drops.filter(d=>d.life>0)
+    p.x=clamp(p.x+k*mx,17,this.w-17);p.y=clamp(p.y+k*my,this.tutorial?this.h*.47:18,this.h-16)
+    this.follow();this.updateDrops(dt)
     for(let i=0;i<3;i++)this.lit[i]-=dt
     this.waves()
     this.weaponHit=true

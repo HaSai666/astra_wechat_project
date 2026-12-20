@@ -1,6 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const paths={...hubIcons,
+  book:'M12 6Q7 2 2 5v15q5-3 10 0 5-3 10 0V5Q17 2 12 6v14',
   target:'M12 20a8 8 0 1 1 .01 0M12 1v5m0 12v5M1 12h5m12 0h5m-11 0h.1',
   swap:'M3 8h17l-5-5M21 16H4l5 5',
   go:'M2 4l7 8-7 8M13 4l7 8-7 8',
@@ -63,8 +64,8 @@ function hidePanel(){
   $('veil').hidden=true;modal='';last=performance.now();resetInput()
 }
 function closePanel(){
-  if(modal==='pick'||modal==='end')return
-  if(modal==='ranks'){library();return}
+  if(['pick','end','trained'].includes(modal))return
+  if(modal==='ranks'||modal==='ascend'){library();return}
   if(resumeMenu){pause();return}
   hidePanel()
 }
@@ -72,8 +73,10 @@ function tips(){
   openPanel('help','怎么玩？',
     '<div class="tip"><b>01　活下来。</b> 自动瞄准最近的怪物，走位捡绿色补给。击败首领以解锁新章节。</div>'+
     '<div class="tip"><b>02　对调主副。</b> 主武器决定怎么发射，副武器决定打出什么。轻点战场随时互换，点底部枪械可以改装。</div>'+
-    '<div class="tip"><b>03　接上芯片。</b> 命中时每秒最多触发一条连锁。下一级会在上一级打中的位置生效，每步最多分出三路。点底部芯片调整顺序。</div>'+
-    '<div class="tip"><b>04　操作。</b> 拖动走位，轻点互换。电脑也可以用 WASD 或方向键移动，空格互换，Esc 暂停。</div>'+'<div class="tip"><b>05　成长。</b> 金币和合金强化两把枪的总伤害，图纸解锁主位能力。天赋可以免费重置。试枪不消耗资源，也没有结算奖励。</div>'+
+    '<div class="tip"><b>03　接上芯片。</b> 命中时每秒最多触发一条连锁。下一级会在上一级打中的位置生效，每步最多分出三路。点底部芯片调整顺序。火力强化不占芯片槽。</div>'+
+    '<div class="tip"><b>04　操作。</b> 拖动走位，轻点互换。电脑也可以用 WASD 或方向键移动，空格互换，Esc 暂停。</div>'+
+    '<div class="tip"><b>05　看雷达。</b> 青点是你，红点是敌人，绿点能回血，黄方块是补给箱。靠近即可拾取。护盾挡伤害，急速加快开火，磁铁吸来散落的物资。</div>'+
+    '<div class="tip"><b>06　成长。</b> 金币和合金强化两把枪的总伤害，图纸解锁主位能力。开战满 5 秒后，胜败结算或无尽撤离都会带回拾取资源。中途退出、训练和试枪没有奖励。</div>'+
     '<p>进度自动保存在当前浏览器和地址下。清除网站数据会丢失进度。</p>'+btn('close','知道了','primary'))
 }
 function chipLine(ids){
@@ -124,8 +127,8 @@ function chips(){
 }
 function choices(){
   const chip=game.chipRound
-  const title=chip?'接入芯片':'火力强化'
-  const note=chip?(game.chips.length?'接在「'+CHIPS[game.chips.at(-1)][0]+'」之后，战中可以换序':'命中怪物后触发，选一枚作为连锁起点'):'选择一种强化，整局生效'
+  const title=chip?'接入第 '+(game.chips.length+1)+' 枚芯片':'火力强化'
+  const note=chip?(game.chips.length?'接在「'+CHIPS[game.chips.at(-1)][0]+'」之后，战中可以换序':'第一格由武器命中触发，后两格接着生效'):'本局持续生效，不占用下方三个芯片槽'
   const reroll=game.redeals&&(!chip||game.chips.length<2)
   openPanel('pick',title,'<p>'+note+'</p>'+game.offers.map(m=>card(m,'data-pick="'+m+'"')).join('')+
     (reroll?btn('reroll',icon('refresh')+'刷新 · 本局剩 '+game.redeals+' 次'):'')+'<div class="smalltext">选定后回复 10 点生命，获得 1 秒保护</div>',false)
@@ -142,6 +145,10 @@ function listMods(){
 function pause(){
   if(!game||game.status!=='play')return
   resumeMenu=false
+  if(game.tutorial){
+    openPanel('pause','训练暂停','<p>'+lessons[game.lesson][0]+'</p>'+btn('close','继续训练','primary')+btn('training','重新训练')+btn('home','返回大厅'))
+    return
+  }
   if(game.practice){
     const trial=trialGun?'满星试枪':'自由试枪'
     const id=game.combo[0]
@@ -152,18 +159,16 @@ function pause(){
     return
   }
   openPanel('pause',game.scene.name,stats()+listMods()+
+    '<p>本局拾取　金币 +'+game.found.gold+'　合金 +'+game.found.metal+'</p><p>雷达　<span style="color:#ff6978">● 敌人</span>　<span style="color:#ffe751">■ 补给箱</span>　<span style="color:#85ff79">● 回复</span>　<span style="color:#64f4ff">● 自己</span></p>'+
     (game.endless&&game.t>=5?btn('bank','带回补给并撤离'):'')+btn('close','继续战斗','primary')+
     '<div class="row">'+btn('sound','')+btn('help','玩法')+'</div><div class="row">'+btn('retry','同局重试')+btn('exit','返回首页')+'</div>')
 }
 function timer(t){return [Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')}
 function hud(){
   const g=game, c=g.combo, boss=g.boss
-  const mark=c+g.chips.join('')
-  if(lastHUD!==mark){
-    $('loadout').innerHTML=gunImage(c[0])+icon('next')+gunImage(c[1])+'<b>'+COMBOS[c][0]+'</b>'+icon('right')
-    $('links').innerHTML=chipLine(g.chips)+(g.practice?'装配':g.chips.length>1?'换序':'芯片')
-    lastHUD=mark
-  }
+  if(g.tutorial&&g.lesson===2&&g.picked)advance('arena')
+  const mark=c+g.chips.join('')+(g.tutorial?g.lesson:'')
+  if(lastHUD!==mark){hudParts(g);lastHUD=mark}
   $('links').querySelectorAll('i').forEach((el,i)=>el.classList.toggle('lit',g.lit[i]>0))
   $('health').classList.toggle('infinite',g.practice)
   $('hpMax').textContent=' / '+g.maxHp
@@ -171,11 +176,13 @@ function hud(){
   $('life').style.width=(g.player.hp*100/g.maxHp)+'%'
   $('life').style.filter=g.player.hp<=30?'hue-rotate(234deg)':''
   $('kills').textContent=g.kills
-  $('timer').textContent=g.practice?(trialGun?'满星试枪':'试枪场'):boss?'首领 '+Math.max(0,Math.ceil(boss.hp/boss.max*100))+'%':timer(g.t)
+  $('timer').textContent=g.tutorial?'新手训练':g.practice?(trialGun?'满星试枪':'试枪场'):boss?'首领 '+Math.max(0,Math.ceil(boss.hp/boss.max*100))+'%':timer(g.t)
   $('timer').style.color=boss?'#ff668b':''
-  $('progress').style.width=(g.practice?clamp(1-g.linkCd/1.02,0,1):boss?Math.max(0,boss.hp/boss.max):g.t/g.bossAt)*100+'%'
+  $('progress').style.width=(g.tutorial?(g.lesson+1)/8:g.practice?clamp(1-g.linkCd/1.02,0,1):boss?Math.max(0,boss.hp/boss.max):g.t/g.bossAt)*100+'%'
   $('progress').style.background=boss?'#ff5277':''
-  $('swap').disabled=g.lock>0;$('loadout').disabled=g.lock>0
+  $('swap').disabled=g.lock>0||(g.tutorial&&g.lesson!==1)
+  $('loadout').disabled=g.lock>0||(g.tutorial&&g.lesson!==0)
+  $('links').disabled=g.tutorial&&(g.lesson<3||g.lesson>6)
   $('swap').classList.toggle('charged',g.mods.has('pulse')&&g.nuke<=0)
   $('announcement').hidden=!g.toast
   if(g.toast){
@@ -183,9 +190,10 @@ function hud(){
     $('announcement').style.opacity=Math.min(1,g.toast.time*4)
   }
   let guide=''
-  if(g.t<5)guide=mobile?'按住拖动走位 · 轻点战场互换':'拖动或 WASD 走位 · 空格互换'
+  if(g.tutorial)guide=''
+  else if(g.t<5)guide=mobile?'按住拖动走位 · 轻点战场互换':'拖动或 WASD 走位 · 空格互换'
   else if(g.practice){if(g.t<12)guide=trialGun?'暂停可试用三星改装分支':'点下方芯片，试试反转连锁  ↓'}
-  else if(g.t<g.schedule[0]&&!g.swaps)guide='试试互换主副  ↓'
+  else if(g.t<9)guide='雷达 · 红点是敌人，黄格是补给箱'
   else if(g.t>g.schedule[1]&&g.t<g.schedule[1]+4)guide='点下方芯片，试着反转连锁  ↓'
   else if(!g.boss&&g.t>g.bossAt-5)guide=Career.stages[g.chamber].boss+' · '+Math.ceil(g.bossAt-g.t)+' 秒后抵达'
   $('guide').hidden=!guide;$('guide').textContent=guide
@@ -211,7 +219,8 @@ function tick(now){
   }
   frame=requestAnimationFrame(tick)
 }
-function start(combo=pair,seed=Math.floor(Math.random()*4294967296),practice=false){
+function start(combo=pair,seed=Math.floor(Math.random()*4294967296),practice=false,tutorial=false){
+  clearCoach()
   if(!practice){
     trialGun=''
     if(!Career.pairOK(vault,combo))combo=vault.pair
@@ -219,18 +228,24 @@ function start(combo=pair,seed=Math.floor(Math.random()*4294967296),practice=fal
   cancelAnimationFrame(frame);hidePanel();resumeMenu=false
   $('home').hidden=true;$('play').hidden=false
   lastHUD='';endTime=0; const setup=settings(practice)
-  game=new Arena(seed,combo,painter.resize(setup.stage),sound.play,practice,setup)
+  if(tutorial)Object.assign(setup,{tutorial:true,weapons:{},talents:[0,0,0]})
+  game=new Arena(seed,combo,painter.resize(setup.stage,practice),sound.play,practice,setup)
   if(!practice)game.message(game.scene.name,game.scene.color,1.6)
   else if(trialGun)game.message('满星试用 · '+GUNS[trialGun][0],GUNS[trialGun][1],1.6)
   sound.play('swap');last=performance.now();frame=requestAnimationFrame(tick)
 }
 function home(){
-  pair=Career.pairOK(vault,game.combo)?game.combo:vault.pair;trialGun=''
+  clearCoach()
+  pair=!game.practice&&Career.pairOK(vault,game.combo)?game.combo:vault.pair;trialGun=''
   cancelAnimationFrame(frame);game=null;resumeMenu=false;hidePanel()
   $('home').hidden=false;$('play').hidden=true;persistPair()
 }
 function action(key){
   switch(key){
+    case 'training':startTraining();break
+    case 'direct':vault.trained=true;save();start(pair);break
+    case 'lesson':advance(lessons[game.lesson][3]);break
+    case 'leaveClass':home();break
     case 'close':closePanel();break
     case 'sound':sound.toggle();refreshSound();break
     case 'help':resumeMenu=modal==='pause';tips();break
@@ -281,14 +296,14 @@ document.addEventListener('click',e=>{
     hidePanel();return
   }
   switch(b.id){
-    case 'go':start();break
+    case 'go':if(!vault.trained&&!vault.runs)offerTraining();else start();break
     case 'practice':start(pair,undefined,true);break
     case 'first':case 'second':editing=pair;armory(b.id==='first'?0:1);break
     case 'reverse':pair=pair[1]+pair[0];persistPair();sound.play('swap');break
     case 'pause':pause();break
-    case 'loadout':editing=game.combo;armory(0);break
-    case 'links':chips();break
-    case 'swap':game.swap();break
+    case 'loadout':if(game.tutorial)return advance('loadout');editing=game.combo;armory(0);break
+    case 'links':if(game.tutorial)return advance('links');chips();break
+    case 'swap':swapNow();break
   }
 })
 document.addEventListener('keydown',e=>{
@@ -301,7 +316,7 @@ document.addEventListener('keydown',e=>{
   }
   if(modal||!game)return
   if(k===' '||k.startsWith('arrow'))e.preventDefault()
-  if(k===' '&&!e.repeat)game.swap()
+  if(k===' '&&!e.repeat)swapNow()
   down.add(k)
 })
 document.addEventListener('keyup',e=>down.delete(e.key.toLowerCase()))
@@ -325,7 +340,7 @@ canvas.addEventListener('pointermove',e=>{
 })
 canvas.addEventListener('pointerup',e=>{
   if(joy?.id!==e.pointerId)return
-  if(!joy.moved&&performance.now()-joy.start<350)game.swap()
+  if(!joy.moved&&performance.now()-joy.start<350)swapNow()
   joy=null
 })
 canvas.addEventListener('lostpointercapture',e=>{if(joy?.id===e.pointerId)joy=null})
@@ -334,7 +349,7 @@ window.addEventListener('blur',background)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)background()})
 window.addEventListener('resize',()=>{
   if(game&&canvas.clientWidth&&canvas.clientHeight){
-    game.resize(painter.resize(game.stage));painter.draw(game,null);resetInput()
+    game.resize(painter.resize(game.stage,game.practice));painter.draw(game,null);resetInput()
   }
 })
 loadTitle()

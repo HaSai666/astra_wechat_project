@@ -60,32 +60,78 @@ function stages(){
   }).join('')
   openPanel('stages','作战地图',items+'<div class="smalltext">首通获得自选图纸和天赋点 · 无尽纪录 '+timer(vault.record)+'</div>')
 }
+function sparks(){
+  return Array.from({length:24},(_,i)=>`<u style="--angle:${i*15}deg;--distance:${60+(i*37)%112}px;--delay:${i%5*.036}s"></u>`).join('')
+}
+function stars(n){
+  return '<div class="starRow" aria-label="'+n+' 星">'+Array.from({length:5},(_,i)=>
+    `<i class="${i<n?'filled ':''}${i===n-1?'newStar':''}">${icon('star')}</i>`).join('')+'</div>'
+}
+function forgeArt(id){
+  const w=vault.weapons[id],[name,col]=GUNS[id]
+  const slot=pair.indexOf(id)
+  const status=w.owned?(slot===-1?'已入库':slot?'副武器':'主武器'):'待研发'
+  return `<div class="forgeArt" style="--tone:${col}">
+    <div class="reactor"></div><div class="sun"></div>
+    <div class="rackTitle"><strong>${name}</strong><span>${Career.quality[id]} · ${status}</span></div>
+    <div class="rackGun">${gunImage(id)}</div>
+    <div class="rackStats"><b>Lv.${w.level}</b>${stars(w.star)}<b>伤害 +${(w.level-1)*3}%</b></div></div>`
+}
 function library(id=selectedGun){
   selectedGun=id
-  const w=vault.weapons[id], [name,col,desc]=GUNS[id]
+  const w=vault.weapons[id],desc=GUNS[id][2]
   const guns=Career.ids.map(k=>{
     const v=vault.weapons[k]
-    return '<button class="gunTile '+(k===id?'active':'')+'" aria-label="'+GUNS[k][0]+'" style="--tone:'+GUNS[k][1]+'" data-view="'+k+'">'+gunImage(k)+
-      (v.owned?'<span>★'+v.star+'</span>':icon('lock'))+(Career.ready(vault,k)?'<u></u>':'')+'</button>'
+    return `<button class="gunTile ${k===id?'active':''}" aria-label="${GUNS[k][0]}" style="--tone:${GUNS[k][1]}" data-view="${k}">
+      ${gunImage(k)}${v.owned?'<span>★'+v.star+'</span>':icon('lock')}${Career.ready(vault,k)?'<u></u>':''}</button>`
   }).join('')
-  const current=pair.indexOf(id)
-  const cost=Career.cost(w)
-  const pending=Career.costs[w.star]
-  const level=cost?'<button data-buy="level" '+(vault.gold<cost.gold||vault.metal<cost.metal?'disabled':'')+'>强化 +3%<small>'+icon('coin')+cost.gold+'　'+icon('metal')+cost.metal+'</small></button>':'<button disabled>强化已满</button>'
-  const star=pending?'<button data-buy="star" '+(Career.ready(vault,id)?'':'disabled')+'>升星<small>'+icon('plan')+w.plans+' / '+pending+'</small></button>':'<button disabled>已满星</button>'
+  const cost=Career.cost(w), pending=Career.costs[w.star]
+  const level=cost?`<button data-buy="level" ${vault.gold<cost.gold||vault.metal<cost.metal?'disabled':''}>
+    <b>强化　Lv.${w.level} → ${w.level+1}</b>
+    <small>${icon('coin')}${cost.gold}　${icon('metal')}${cost.metal}</small></button>`:'<button disabled>等级已满</button>'
+  const star=pending?`<button data-buy="star" ${Career.ready(vault,id)?'':'disabled'}>
+    <b>升星　★${w.star} → ${w.star+1}</b><small>${icon('plan')}图纸 ${w.plans} / ${pending}</small></button>`:'<button disabled>已满星</button>'
   const arms=Career.paths[id].map(([label],i)=>'<button data-branch="'+i+'" class="'+(w.branch===i?'active':'')+'">'+label+'</button>').join('')
-  const body='<div class="funds mini">'+funds()+'</div><div class="tiles">'+guns+'</div>'+
-    '<div class="display" style="--tone:'+col+'">'+gunImage(id)+'<div><small>'+Career.quality[id]+(current>=0?(current?' · 副武器':' · 主武器'):'')+'</small><strong>'+name+'</strong>'+
-    (w.owned?starInfo(w)+'　伤害 +'+(w.level-1)*3+'%':'待研发')+'</div></div>'+
-    '<p class="spec">'+desc+'</p>'+
-    (w.owned?
-      '<button class="milestone" data-hub="ranks">'+icon('star')+'<div><b>'+(w.star===5?'已解锁终极能力':'下一星 · '+(w.star+1)+' 星')+'</b><small>'+Career.ranks[id][Math.min(4,w.star)]+'</small></div>'+icon('right')+'</button>'+
-      (w.star>=3?'<div class="row routes">'+arms+'</div><p class="spec">'+Career.paths[id][w.branch][1]+' · 可自由切换</p>':'')+
-      '<div class="row buy">'+level+star+'</div>'+
-      '<div class="row"><button data-equip="0" '+(current===0?'disabled':'')+'>'+(current===0?'已装主位':'装为主武器')+'</button><button data-equip="1" '+(current===1?'disabled':'')+'>'+(current===1?'已装副位':'装为副武器')+'</button></div>':
-      btn('researchPage','查看研发条件'))+
-    '<div class="row"><button data-preview="'+id+'">'+icon('target')+'满星试枪</button>'+btn('close','返回大厅')+'</div>'
-  openPanel('library','武器库',body)
+  const slot=pair.indexOf(id)
+  const milestone=Career.ranks[id][Math.min(w.star,4)].split(' · ')
+  const unlocked=`
+    <button class="milestone" data-hub="ranks">
+      <div class="stamp">${icon('star')}</div>
+      <div><b>${w.star===5?'终极能力':'下一星'} · ${milestone[0]}</b>
+      <small>${milestone[1]}</small></div>${icon('right')}
+    </button>
+    ${w.star>=3?'<div class="row routes">'+arms+'</div><p class="spec">'+Career.paths[id][w.branch][1]+' · 可自由切换</p>':''}
+    <div class="row buy">${level}${star}</div>
+    <div class="row gearActions">
+      <button data-equip="0" ${slot===0?'disabled':''}>${slot===0?'已装主位':'装为主位'}</button>
+      <button data-equip="1" ${slot===1?'disabled':''}>${slot===1?'已装副位':'装为副位'}</button>
+      <button data-preview="${id}">${icon('target')}满星试枪</button>
+    </div>`
+  openPanel('library','武器工坊',`<div class="funds mini">${funds()}</div>
+    ${forgeArt(id)}<p class="spec">${desc}</p><div class="tiles">${guns}</div>
+    ${w.owned?unlocked:btn('researchPage','查看研发条件','primary')}
+    <button class="backLobby" data-action="close">返回大厅</button>`)
+}
+function upgradeAnimation(id,star){
+  const w=vault.weapons[id]
+  if(!star){
+    sound.play('forge')
+    const art=$('panel').querySelector('.forgeArt')
+    art.classList.add('forged')
+    art.insertAdjacentHTML('beforeend',`<div class="sparks">${sparks()}</div><b class="levelGain">强化成功　伤害 +3%</b>`)
+    return
+  }
+  sound.play('rank')
+  const [name,desc]=Career.ranks[id][w.star-1].split(' · ')
+  const title=w.star===5?'终极觉醒！':w.star===3?'改装解锁！':'升星成功！'
+  openPanel('ascend',title,`<div class="celebrate" style="--tone:${GUNS[id][1]}">
+    <div class="sun"></div><div class="reactor"></div>
+    <div class="sparks">${sparks()}</div><div class="prizeGun">${gunImage(id)}</div>
+    ${stars(w.star)}</div>
+    <div class="rewardName">${GUNS[id][0]} · ★${w.star}</div>
+    <div class="rewardSkill"><span>主位新能力</span><b>${name}</b><p>${desc}</p></div>
+    ${btn('backGun',w.star===3?'选择改装分支':'继续改装','primary')}
+    <div class="row"><button data-testgun="${id}">${icon('target')}试试新能力</button>${btn('close','返回大厅')}</div>`,false)
 }
 function starPage(){
   const id=selectedGun,w=vault.weapons[id]
@@ -150,12 +196,11 @@ function hubClick(d){
   else if(d.buy){
     if(Career.upgrade(vault,selectedGun,d.buy)){
       save();loadTitle();library()
-      if(d.buy==='star'){
-        sound.play('won')
-        const rank=vault.weapons[selectedGun].star
-        notice('★'+rank+'　'+Career.ranks[selectedGun][rank-1])
-      }else{sound.play('heal');notice('强化成功　伤害 +3%')}
+      upgradeAnimation(selectedGun,d.buy==='star')
     }
+  }else if(d.testgun){
+    trialGun=''
+    start(replaceGun(pair,0,d.testgun),undefined,true)
   }else if(d.equip!==undefined){
     if(!vault.weapons[selectedGun]?.owned)return true
     pair=replaceGun(pair,Number(d.equip),selectedGun)
@@ -197,14 +242,14 @@ function settleGame(){
 }
 function finishPanel(){
   const won=game.status==='won',n=game.stage,endless=game.endless
-  const {gold,metal,boxes,points,first}=game.loot
+  const {gold,metal,boxes,points,first,found}=game.loot
   const status=first?'首次通关！':won?'首领已击破！':endless?'无尽战报':'装甲破损！'
   const report=endless?'共击败 '+game.defeated+' 位首领 · 最佳 '+timer(vault.record):
     won?(first&&n<2?'已解锁 '+Career.stages[n+1].name:'已攻克 '+game.scene.name):
     game.boss?'首领还剩 '+Math.ceil(game.boss.hp/game.boss.max*100)+'% 生命':'离首领出现还差 '+Math.ceil(game.bossAt-game.t)+' 秒'
   openPanel('end',status,stats()+'<p>'+report+'</p>'+
     '<div class="earned"><b>'+icon('coin')+' +'+gold+'</b><b>'+icon('metal')+' +'+metal+'</b>'+(points?'<b>'+icon('tree')+' +'+points+'</b>':'')+'</div>'+
-    listMods()+(boxes?btn('collect',icon('chest')+' 领取补给 × '+vault.boxes.length,'primary'):'')+
+    (found.gold||found.metal?'<p>含沿途拾取的 '+found.gold+' 金币 · '+found.metal+' 合金</p>':'')+listMods()+(boxes?btn('collect',icon('chest')+' 领取补给 × '+vault.boxes.length,'primary'):'')+
     (first&&n<2?btn('forward','挑战下一章　'+Career.stages[n+1].name):'')+
     '<div class="row">'+btn('retry','同局重试')+btn('home','返回大厅')+'</div>'+
     '<div class="smalltext">奖励已入库 · 同局重试保留开局武器和种子</div>',false)

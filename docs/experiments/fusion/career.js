@@ -2,7 +2,7 @@
 // Campaign data is independent of the canvas, audio and DOM. All spending, drops
 // and unlocks go through these operations, including rewards waiting after a reload.
 const Career=(()=>{
-  const base='sbgep'
+  const base='sbgepfrl'
   const projects={
     x:{need:'bg',name:'奇点切割者',detail:'巨锯自带引力场，切中越多体积越大。副位时命中会留下引力井。'},
     z:{need:'ep',name:'机械瘟疫',detail:'电流寄生怪物，击杀后孵化会放电的机械虫。副位让寄生虫获得电击。'}
@@ -14,8 +14,11 @@ const Career=(()=>{
     {name:'熔核深井',boss:'熔炉暴君',desc:'走出地上的红圈，躲开落下的熔岩炮。',at:94,hp:8400,scale:1.34,color:'#ff7574',rounds:[8,21,37,56,78]},
     {name:'无尽暴走',boss:'轮番来袭',desc:'首领轮流出战。击败后继续作战，倒下或主动撤离时结算。',at:60,hp:4000,scale:1,color:'#c796ff',rounds:[6,15,26,37,49,76,108,140,172,204]}
   ]
-  const quality={s:'普通',b:'精良',g:'稀有',e:'稀有',p:'史诗',x:'传说',z:'传说'}
+  const quality={f:'精良',r:'稀有',l:'史诗',s:'普通',b:'精良',g:'稀有',e:'稀有',p:'史诗',x:'传说',z:'传说'}
   const ranks={
+    f:['余烬 · 火焰留下持续灼烧的火池','鼓风 · 火焰射程增加 25%','燃烧改装 · 自选焰流形态','烈风 · 加快副弹喷发','炼狱 · 每四次喷射向四周放出火环'],
+    r:['双联发射 · 每轮追加一枚导弹','破片 · 引爆时弹出五枚榴霰','弹头改装 · 自选锁敌方式','重装弹头 · 爆炸范围增加 30%','轨道轰炸 · 每三轮召唤追加空袭'],
+    l:['折光 · 命中后再折射一次','扩束 · 光束判定范围翻倍','光学改装 · 自选光路','聚能 · 主光束伤害增加 40%','万花筒 · 每四轮全方位散射光束'],
     s:['双翼枪管 · 每轮多发两枚弹体','灼热弹壳 · 额外向身后喷射弹丸','精密改装 · 自选射击方式','穿甲装药 · 对首领伤害提高 30%','狂暴弹幕 · 每三轮环射一圈副弹'],
     b:['回旋 · 巨锯消失前飞回身边','裂解 · 巨锯击杀会放出小锯片','锯齿改装 · 自选飞锯轨迹','撞针 · 撞墙时立即触发副武器','死亡风暴 · 每三轮多射出两枚巨锯'],
     g:['扩容 · 黑洞半径增加 15%','坍缩 · 黑洞消散引发二次爆破','引力改装 · 自选黑洞特性','点火 · 黑洞内副武器脉冲加快','双子星 · 额外生成一座小黑洞'],
@@ -24,6 +27,9 @@ const Career=(()=>{
   }
   ranks.x=ranks.b;ranks.z=ranks.e
   const paths={
+    f:[['广角','扩大喷射角度'],['蓝焰','缩窄喷射角度，提升伤害'],['双喷','同时朝身后喷火']],
+    r:[['集束','齐射紧盯最近目标'],['巡猎','每轮再追加两枚导弹'],['爆燃','爆炸点留下火池']],
+    l:[['镜像','向背后同时开火'],['连锁','多折射两次'],['狙击','对首领伤害提高 60%']],
     s:[['聚焦','收窄弹道，适合贴脸'],['横扫','弹道加宽，多两发'],['背刺','前后同时射击']],
     b:[['分裂','同时发射两枚小型巨锯'],['巨型','直径增大六成，减速穿行'],['环绕','巨锯绕身公转']],
     g:[['永夜','黑洞多存在一秒'],['引爆','终爆半径和伤害增加'],['守卫','以自身位置开黑洞']],
@@ -39,7 +45,7 @@ const Career=(()=>{
   const costs=[2,3,5,8,12]
   const key='fusion.career.v1'
   function fresh(){
-    return {ver:1,gold:120,metal:25,stage:0,cleared:0,pair:'sb',wins:0,runs:0,kills:0,record:0,top:0,
+    return {ver:1,trained:false,gold:120,metal:25,stage:0,cleared:0,pair:'sb',wins:0,runs:0,kills:0,record:0,top:0,
       weapons:Object.fromEntries(ids.map(k=>[k,{level:1,star:0,plans:0,branch:0,owned:base.includes(k)}])),
       talents:[0,0,0],boxes:[{type:'入库礼',ids:[...base],count:2}],lastDaily:''}
   }
@@ -105,8 +111,9 @@ const Career=(()=>{
     const first=won&&!endless&&n===p.cleared
     const score=earned(p)
     const beat=won?1:g.defeated||0
-    const gold=g.t<5?0:20+Math.floor(g.kills*.32)+beat*70+(first?100:0)
-    const metal=g.t<5?0:4+Math.floor(g.kills/18)+beat*13+(first?20:0)
+    const found=g.t<5?{gold:0,metal:0}:g.found||{gold:0,metal:0}
+    const gold=g.t<5?0:found.gold+20+Math.floor(g.kills*.32)+beat*70+(first?100:0)
+    const metal=g.t<5?0:found.metal+4+Math.floor(g.kills/18)+beat*13+(first?20:0)
     const unlocked=ids.filter(id=>p.weapons[id].owned)
     const pool=unlocked.filter(id=>!g.combo.includes(id))
     const third=pool[g.seed%pool.length]
@@ -125,7 +132,7 @@ const Career=(()=>{
     p.stage=first&&n<2?n+1:n
     p.top=Math.max(g.best,p.top)
     if(endless)p.record=Math.max(p.record,Math.floor(g.t))
-    return {first,gold,metal,boxes:boxes.length,points:earned(p)-score}
+    return {first,gold,metal,found,boxes:boxes.length,points:earned(p)-score}
   }
   // Only accept known fields. A failed read or a quota error must not stop a run.
   function decode(raw){
@@ -149,6 +156,7 @@ const Career=(()=>{
     if(pairOK(p,d.pair))p.pair=d.pair
     if(Array.isArray(d.talents)&&d.talents.length===3&&d.talents.every(v=>int(v,3))&&d.talents.reduce((a,b)=>a+b,0)<=earned(p))p.talents=d.talents
     p.boxes=d.boxes.filter(b=>b&&['入库礼','精密补给','普通补给','首通自选','每日实验'].includes(b.type)&&Array.isArray(b.ids)&&b.ids.length&&b.ids.every(k=>ids.includes(k)&&p.weapons[k].owned)&&int(b.count,10))
+    p.trained=d.trained===true
     if(d.lastDaily===today())p.lastDaily=d.lastDaily
     return p
   }

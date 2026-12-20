@@ -1,0 +1,144 @@
+/* Training, persistent combat labels */
+.funds #training{font-weight:900;flex:none;gap:.28em;width:auto;padding:0 .68em;font-size:.84em;color:#ffed64;background:linear-gradient(130deg,#583569,#391d42);border-color:#df9b4e;white-space:nowrap}
+#training i,#training i svg{width:1.24em;height:1.24em}
+#comboLabel{display:flex;justify-content:space-between;color:#c9bee1;padding:1% 3% 0;font-size:clamp(11px,1.55dvh,16px)}
+#comboLabel span:first-child{display:flex;gap:.4em;color:#ffee37;font-weight:900}
+#comboLabel svg{width:1.2em;height:1.2em}
+#play .controls{padding-top:1%}
+#loadout,#links{gap:0;padding:0 2%}
+#loadout .gunSlot{display:flex;flex:1;align-items:center;gap:.18em;color:var(--tone);justify-content:center;font-size:clamp(11px,1.57dvh,16px);min-width:0}
+#loadout .gunSlot img{width:33%;max-width:3em}
+#loadout .gunSlot b{line-height:1.18;max-width:4em;white-space:normal;text-wrap:balance}
+.gunSlot em{font-size:.9em;line-height:1.5em;padding:0 .2em;background:var(--tone);border-radius:4px;color:var(--ink);font-style:normal}
+.gunSlot.blank{color:#ffe94c!important}
+#links{justify-content:space-evenly}
+#links>svg{width:1em;height:1em;color:#c5afe7}
+.chipSpot{display:flex;align-items:center;gap:.32em}
+#links .chipSpot i{font-style:normal;font-size:.95em}
+#links .chipSpot i.lit{transform:scale(1.12);transition:transform .1s}
+#play .focus{opacity:1;outline:2px solid var(--yellow);animation:hint .95s alternate infinite}
+#play button:disabled{opacity:.76}
+#coach{position:absolute;top:2.5%;left:4%;right:4%;max-width:460px;z-index:1;margin:auto;background:linear-gradient(135deg,#34215cf5 20%,#160c31f5);border-radius:14px;padding:.65em 1.05em .9em;border:1.7px solid #9973d3;box-shadow:0 4px #13091d;color:#ede6ff;font-size:clamp(13px,1.9dvh,18px);line-height:1.52;pointer-events:none}
+#coach .lessonNum{color:#d8baff;display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:.84em}
+#coach button{pointer-events:auto;min-height:2.3em}
+#coach h3{margin:.12em 0 .18em;font-size:1.23em;text-shadow:1px 2px #170b26;font-style:italic;color:#fff44a}
+#coach .advance,#coach strong{padding:.46em .65em;margin-top:.54em;display:flex;justify-content:center;background:var(--yellow);font-weight:900;box-shadow:inset 0 -3px #ffab24,0 2px #0c071b;border-radius:9px;color:var(--ink);width:100%}
+#coach strong{color:var(--yellow);background:#130e26;box-shadow:none}
+#coach+div{pointer-events:none}
+.pairDemo{display:flex;align-items:center;justify-content:center;color:var(--yellow);gap:5%}
+.pairDemo img{width:36%;max-height:95px;object-fit:contain}
+.pairDemo svg{width:2em}
+.takeaway b{color:var(--yellow)}
+#guide{font-size:clamp(11px,1.62dvh,15px);max-width:92%}
+@keyframes hint{from{box-shadow:0 0 0 1px #ffeb36}to{box-shadow:0 0 16px 3px #ffe035ab}}
+@media(max-width:360px){
+ .funds,.funds>div{gap:4px}
+ .funds span{min-width:0;font-size:12px}
+ #loadout .gunSlot{font-size:10px}
+ #links .chipSpot{gap:2px}
+}
+@media (max-height:650px){
+ #coach{top:1.5%;padding:.46em .8em .5em;font-size:12px;line-height:1.34}
+ #coach h3{margin:0 0 .1em}
+ #coach .advance,#coach strong{padding:.36em;margin-top:.4em}
+}
+#loadout .gunSlot.wide img{display:none}
+#loadout .gunSlot.wide b{max-width:none;font-size:.98em}
+#loadout .gunSlot.wide{gap:.25em}
+#loadout>svg{margin:0 2px}
+#panel[data-screen=library]{width:min(465px,100%);padding:clamp(12px,2dvh,20px);--spacing:clamp(7px,1.15dvh,12px);background:radial-gradient(ellipse at 23% 17%,#572888,#2b1b4d 48%,#1c1134 100%);border-color:#875ad2}
+#panel[data-screen=library] h2{text-align:left;font-size:1.36em;line-height:1.6em;margin:0 0 var(--spacing)}
+[data-screen=library] .funds.mini{position:absolute;right:57px;top:clamp(12px,2dvh,20px);height:2.3em;margin:0;font-size:.79em}
+[data-screen=library] .mini span{min-width:0;gap:.32em;padding:.34em .55em}
+#panel[data-screen=library] .close{top:clamp(10px,1.8dvh,17px)}
+.forgeArt,.celebrate{position:relative;isolation:isolate;overflow:hidden;border-radius:15px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse,#674297,#29164a 69%,#140e32);background:radial-gradient(ellipse,color-mix(in srgb,var(--tone) 45%,#342565),#271946 72%,#180e2c);border:1.5px solid var(--tone)}
+.forgeArt{height:clamp(140px,23.4dvh,220px);box-shadow:0 3px 0 #110822,inset 0 0 16px #0d092d80}
+.forgeArt:before,.celebrate:before{content:"";position:absolute;inset:0;background:radial-gradient(#10072655 1.5px,transparent 1.7px) 0 0 / 6px 6px;mask-image:linear-gradient(140deg,#000,transparent 38% 60%,#000)}
+.sun{position:absolute;width:175%;aspect-ratio:1;background:repeating-conic-gradient(from 25deg,#fff3c017 0deg 5deg,transparent 5deg 15deg,#ffffff12 15deg 16deg,transparent 16deg 25deg);animation:spin 38s linear infinite}
+.reactor{position:absolute;height:82%;aspect-ratio:1;border-radius:50%;border:1px solid var(--tone);box-shadow:0 0 0 8px #fff1,0 0 0 9px #fffa,0 0 23px var(--tone),inset 0 0 22px var(--tone);opacity:.63;animation:spin 19s linear infinite}
+.reactor:before,.reactor:after{content:"";position:absolute;inset:4%;border:3px dashed var(--tone);border-radius:50%}
+.reactor:after{inset:11%;border:6px solid #fff8;border-color:#fff6 transparent}
+.rackTitle,.rackStats{position:absolute;z-index:1;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 4%;text-shadow:0 2px 2px #120c27}
+.rackTitle{top:6%}
+.rackTitle strong{font-size:1.16em;font-style:italic;font-weight:1000}
+.rackTitle span{font-size:.72em;color:var(--tone);font-weight:900;background:#110724ad;border:1px solid var(--tone);padding:.2em .55em;border-radius:6px}
+.rackStats{bottom:0;padding-top:.7em;padding-bottom:.42em;font-size:.92em;font-style:italic;background:linear-gradient(transparent,#100929d9 65%)}
+.rackStats b{color:#f5efff;font-size:.94em}
+.rackStats b:last-child{color:#95faff}
+.rackGun,.prizeGun{width:67%;height:78%;position:relative;animation:floatGun 2.7s ease-in-out infinite}
+.rackGun img,.prizeGun img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(1px 6px 0 #120b2b91) drop-shadow(0 0 12px #fff5);transform:scale(1.13)}
+.starRow{display:flex;font-size:1.22em;justify-content:center;gap:.14em;filter:drop-shadow(0 2px 0 #1f0c25)}
+.starRow i{color:#aa8dcc;transform:rotate(-7deg)}
+.starRow svg{fill:#201431;stroke-width:1.8}
+.starRow .filled svg{color:#fff59b;fill:#ffcb1f;filter:drop-shadow(0 0 3px #ff9424)}
+#panel[data-screen=library] .spec{margin:var(--spacing) auto;text-wrap:balance}
+#panel .tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:var(--spacing)}
+#panel .gunTile{height:clamp(43px,6.9dvh,68px);background:linear-gradient(135deg,#4b3376,#1d1234);border:1px solid #684b94;box-shadow:inset 0 -3px var(--tone);padding:0 3px 4px}
+#panel .gunTile img{width:96%;height:100%;transform:translate(-1%,3%);filter:drop-shadow(0 2px 0 #1a0927)}
+#panel .gunTile span,#panel .gunTile svg{position:absolute;right:1px;bottom:3px;border-radius:4px;background:#10091fd4;padding:0 .26em;font-size:.64em;line-height:1.4em}
+#panel .gunTile svg{font-size:.96em;padding:.12em}
+#panel .gunTile.active{background:#69429d;border-color:var(--yellow);box-shadow:0 0 0 1.5px var(--yellow),inset 0 0 10px var(--tone)}
+.stamp{flex:0 0 2.1em!important;font-size:1.05em;transform:rotate(-8deg);background:#63384d;border:1px solid #ffa936;height:2.1em;border-radius:10px;display:grid;place-items:center}
+.stamp svg{fill:#ffb527;color:#ffed5a}
+#panel .milestone{border-color:#8f627c;padding:.58em .67em}
+#panel .milestone b{color:#ffdf66}
+#panel .milestone small{margin-top:.14em}
+#panel .buy button{min-height:clamp(51px,7.65dvh,76px);position:relative;overflow:hidden;border-radius:11px;padding:.33em .15em .45em;gap:.22em;box-shadow:inset 0 -4px #16102630,0 3px #0f071d}
+#panel .buy button:enabled:after{content:"";position:absolute;top:0;bottom:0;width:18%;background:#fff8;transform:skew(-32deg);animation:gleam 3.2s infinite}
+#panel .buy button:enabled{background:linear-gradient(#fffa69,#ffd629);border:1px solid #fff697}
+#panel .buy button:first-child:enabled{background:linear-gradient(#8efffb,#40c3ff);border-color:#c1ffff}
+#panel .buy button:disabled{opacity:.84;color:#f3dbff}
+#panel .gearActions{gap:.35em}
+#panel .gearActions button{font-size:.83em;white-space:nowrap;height:2.95em;padding:.3em 0}
+#panel .gearActions button:disabled{opacity:.9;background:#211439;color:#ad97cc}
+#panel .backLobby{margin:.6em auto 0;padding:.35em;color:#d2bde6;font-size:.85em;width:80%}
+@keyframes floatGun{50%{transform:translateY(-3px) rotate(2deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes gleam{0%,58%{left:-35%}83%,100%{left:139%}}
+/* Reward animation uses the same gun and star artwork as the armory. */
+#panel[data-screen=ascend]{background:radial-gradient(ellipse at 45% 29%,#7042b9,#331659 53%,#170e34);border-color:#ffdd5d;overflow-x:hidden}
+#panel[data-screen=ascend] h2{font-size:2.15em;line-height:1.4;text-shadow:-1px 2px #c05212,2px 5px #120928;animation:stampIn .5s cubic-bezier(.15,.82,.31,1.44)}
+.celebrate{height:clamp(160px,31dvh,295px);margin:0 -10%;background:transparent;border:none}
+.celebrate .sun{background:repeating-conic-gradient(#ffee8f2b 0deg 4deg,transparent 4deg 13deg);animation-duration:20s;mask-image:radial-gradient(closest-side,#000 26%,transparent 58%)}
+.celebrate .reactor{height:72%;top:9%;opacity:.86}
+.prizeGun{width:70%;height:76%;animation:arrive .6s ease-out both}
+.prizeGun img{animation:floatGun 2.7s .6s ease-in-out infinite}
+.celebrate .starRow{position:absolute;bottom:5%;font-size:clamp(24px,4dvh,34px);gap:.24em}
+.celebrate .newStar{animation:stampIn .38s .38s cubic-bezier(.2,.7,.2,1.5) both}
+.celebrate .filled svg{filter:drop-shadow(0 0 7px #ffeb47ec)}
+.rewardName{color:#faffff;font-size:1.36em;font-weight:1000;font-style:italic}
+.rewardSkill{margin:1em 0;background:linear-gradient(115deg,#5a3770,#251339);border:1px solid #ac73c5;border-radius:12px;padding:.75em;display:grid;gap:.25em}
+.rewardSkill span{color:#e0c5fc;font-weight:600;font-size:.8em;letter-spacing:.14em}
+.rewardSkill b{font-size:1.3em;color:#ffe744}
+#panel .rewardSkill p{margin:0;color:#fff;font-size:1em}
+.sparks{position:absolute;z-index:2;inset:0;pointer-events:none}
+.sparks u{position:absolute;top:50%;left:50%;width:5px;height:15px;box-shadow:0 0 8px var(--tone);border-radius:3px;background:#fff373;animation:blastOut .63s var(--delay) ease-out both}
+.sparks u:nth-child(2n){background:var(--tone);height:9px}
+.sparks u:nth-child(3n){background:white;width:3px}
+.levelGain{position:absolute;z-index:3;bottom:25%;left:0;right:0;color:#fff857;font-weight:1000;font-size:1.28em;font-style:italic;letter-spacing:.02em;text-shadow:1px 2px 0 #170d18,-1px -1px 2px #170d18;background:linear-gradient(90deg,transparent,#250f37cd,transparent);animation:gain 1.24s ease-out both}
+.forged .rackGun{animation:forge .44s ease-out}
+.forged .reactor{animation:rankPulse .5s ease-out}
+@keyframes blastOut{0%{transform:rotate(var(--angle)) translateY(-33px) scale(.3);opacity:0}15%{opacity:1}100%{transform:rotate(var(--angle)) translateY(calc(-1 * var(--distance))) scale(.55);opacity:0}}
+@keyframes stampIn{0%{transform:scale(2.3) rotate(12deg);opacity:0}80%{transform:scale(.82) rotate(-4deg);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes arrive{0%{transform:scale(.45) rotate(-23deg);filter:brightness(5)}50%{transform:scale(1.24);filter:brightness(1.9)}100%{transform:translateY(-4%) scale(1.11)}}
+@keyframes gain{0%{transform:scale(.5);opacity:0}15%,75%{transform:scale(1) translateY(-17px);opacity:1}100%{transform:translateY(-40px);opacity:0}}
+@keyframes forge{0%{transform:scale(1.28);filter:brightness(3.2)}40%{transform:scale(.89)}72%{transform:scale(1.08)}}
+@keyframes rankPulse{0%{transform:scale(.6)}50%{opacity:1;box-shadow:0 0 15px 14px #fff}100%{opacity:0;transform:scale(2)}}
+@media(max-height:690px){
+ #panel[data-screen=library]{font-size:13px}
+ #panel .forgeArt{height:126px}
+ #panel .gunTile{height:39px}
+ #panel .buy button{min-height:44px}
+ #panel .milestone{padding:.38em .64em}
+ #panel .spec{margin:5px 0}
+ #panel .backLobby{margin:.34em auto 0}
+}
+@media(max-width:360px){
+ #panel[data-screen=library] .mini{right:51px;font-size:10px}
+ .rackStats{font-size:.77em}
+ #panel .buy button{font-size:.84em}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important}
+ .levelGain{animation-duration:1.25s!important}
+}
